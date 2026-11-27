@@ -13,7 +13,7 @@ use Ecotone\Api\ExtensionObject\ModulePackageList;
 use Ecotone\Api\Gateway\GatheredGroups;
 use Ecotone\Api\Lite\EcotoneLite;
 use Ecotone\Api\Messaging\GatheredParts;
-use Ecotone\Api\Scheduling\TimeSpan;
+use Ecotone\Api\Scheduling\Duration;
 use Ecotone\Api\Sqs\SqsBackedMessageChannelBuilder;
 use Ecotone\Api\Sqs\SqsConnectionFactory;
 use PHPUnit\Framework\TestCase;
@@ -41,7 +41,7 @@ final class GatheringTimeoutTest extends TestCase
                 return $part;
             }
 
-            #[Gathered(timeout: new TimeSpan(minutes: 15, milliseconds: 1))]
+            #[Gathered(timeout: new Duration(minutes: 15, milliseconds: 1))]
             #[Asynchronous('summaries')]
             #[InternalHandler('summary', endpointId: 'summary.handler')]
             public function summarize(GatheredParts $parts): void
@@ -52,7 +52,6 @@ final class GatheringTimeoutTest extends TestCase
         $this->expectExceptionMessage("Gathered handler 'summary' timeout of 900001 milliseconds exceeds asynchronous channel 'summaries' maximum delay of 900000 milliseconds. Reduce timeout in #[Gathered], use a channel with a longer maximum delay, or remove timeout.");
 
         EcotoneLite::bootstrapFlowTesting(
-            classesToResolve: [$handler::class],
             containerOrAvailableServices: [$handler, SqsConnectionFactory::class => new SqsConnectionFactory(getenv('SQS_DSN'))],
             extensionObjects: [SqsBackedMessageChannelBuilder::create('summaries')],
             enabledModules: [ModulePackageList::SQS_PACKAGE],
@@ -76,7 +75,7 @@ final class GatheringTimeoutTest extends TestCase
                 return $part;
             }
 
-            #[Gathered(timeout: new TimeSpan(minutes: 1))]
+            #[Gathered(timeout: new Duration(minutes: 1))]
             #[Asynchronous('summaries.fifo')]
             #[InternalHandler('summary', endpointId: 'summary.handler')]
             public function summarize(GatheredParts $parts): void
@@ -87,7 +86,6 @@ final class GatheringTimeoutTest extends TestCase
         $this->expectExceptionMessage("Gathered handler 'summary' has a timeout but asynchronous channel 'summaries.fifo' cannot hold delayed messages. Use a channel builder implementing DelayedMessageChannelBuilder with delay support, enable delays on this channel, or remove timeout from #[Gathered].");
 
         EcotoneLite::bootstrapFlowTesting(
-            classesToResolve: [$handler::class],
             containerOrAvailableServices: [$handler, SqsConnectionFactory::class => new SqsConnectionFactory(getenv('SQS_DSN'))],
             extensionObjects: [SqsBackedMessageChannelBuilder::create('summaries.fifo')],
             enabledModules: [ModulePackageList::SQS_PACKAGE],
@@ -111,7 +109,7 @@ final class GatheringTimeoutTest extends TestCase
                 return $part;
             }
 
-            #[Gathered(timeout: new TimeSpan(minutes: 15))]
+            #[Gathered(timeout: new Duration(minutes: 15))]
             #[Asynchronous('summaries')]
             #[InternalHandler('summary', endpointId: 'summary.handler')]
             public function summarize(GatheredParts $parts): void
@@ -122,7 +120,6 @@ final class GatheringTimeoutTest extends TestCase
 
 
         $ecotone = EcotoneLite::bootstrapFlowTesting(
-            classesToResolve: [$handler::class],
             containerOrAvailableServices: [$handler, SqsConnectionFactory::class => new SqsConnectionFactory(getenv('SQS_DSN'))],
             extensionObjects: [SqsBackedMessageChannelBuilder::create('summaries')],
             enabledModules: [ModulePackageList::SQS_PACKAGE],
